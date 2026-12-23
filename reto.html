@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<title>Reto Tom Holland - 100 Días</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#273449;
+    --accent:#22c55e; --accent2:#16a34a; --danger:#ef4444;
+    --text:#f1f5f9; --muted:#94a3b8; --gold:#fbbf24;
+  }
+  html,body{ height:100%; }
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg); color:var(--text);
+    display:flex; flex-direction:column; align-items:center;
+    min-height:100vh; padding:12px; padding-bottom:30px;
+    overflow-x:hidden;
+  }
+  .container{ width:100%; max-width:520px; }
+
+  header{ text-align:center; margin-bottom:14px; }
+  h1{ font-size:1.35rem; font-weight:800; letter-spacing:-.5px; }
+  h1 span{ color:var(--accent); }
+  .subtitle{ font-size:.75rem; color:var(--muted); margin-top:2px; }
+
+  .counter-box{
+    background:linear-gradient(135deg,#1e293b,#273449);
+    border-radius:18px; padding:16px; text-align:center;
+    margin-bottom:14px; border:1px solid #334155;
+    box-shadow:0 8px 24px rgba(0,0,0,.3);
+  }
+  .counter-label{ font-size:.7rem; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); }
+  .counter-num{ font-size:3.2rem; font-weight:900; line-height:1; color:var(--accent); }
+  .counter-num small{ font-size:1.1rem; color:var(--muted); font-weight:700; }
+  .progress-bar{
+    height:10px; background:#0f172a; border-radius:99px; margin-top:12px; overflow:hidden;
+    border:1px solid #334155;
+  }
+  .progress-fill{
+    height:100%; width:0%; border-radius:99px;
+    background:linear-gradient(90deg,var(--accent),#4ade80);
+    transition:width .4s ease;
+  }
+  .streak-info{ font-size:.72rem; color:var(--muted); margin-top:8px; }
+  .streak-info b{ color:var(--gold); }
+
+  .cal-header{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:10px; padding:0 4px;
+  }
+  .cal-title{ font-size:1.1rem; font-weight:800; }
+  .cal-nav{ display:flex; gap:8px; }
+  .cal-nav button{
+    background:var(--card); border:1px solid #334155; color:var(--text);
+    width:38px; height:38px; border-radius:10px; font-size:1.1rem;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    transition:background .2s;
+  }
+  .cal-nav button:active{ background:var(--card2); }
+  .weekdays{
+    display:grid; grid-template-columns:repeat(7,1fr); gap:4px;
+    margin-bottom:4px;
+  }
+  .weekdays div{
+    text-align:center; font-size:.68rem; color:var(--muted);
+    font-weight:700; padding:4px 0;
+  }
+  .calendar{ display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+  .day{
+    aspect-ratio:1/1; border-radius:12px; background:var(--card);
+    border:1.5px solid #334155; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; cursor:pointer;
+    position:relative; transition:transform .12s, background .2s, border-color .2s;
+    font-weight:700; font-size:.95rem; user-select:none;
+  }
+  .day:active{ transform:scale(.93); }
+  .day.empty{ background:transparent; border:none; cursor:default; }
+  .day.empty:active{ transform:none; }
+  .day.today{ border-color:var(--gold); }
+  .day.done{
+    background:linear-gradient(135deg,var(--accent2),#22c55e);
+    border-color:#4ade80; color:#fff;
+  }
+  .day.done::after{
+    content:"✓"; position:absolute; font-size:.6rem; bottom:2px; right:4px;
+    color:#fff; font-weight:900;
+  }
+  .day .reps{
+    font-size:.55rem; font-weight:800; color:var(--muted);
+    position:absolute; bottom:2px; left:4px;
+  }
+  .day.done .reps{ color:#dcfce7; }
+  .day.future{ opacity:.45; }
+  .day.future.today{ opacity:1; }
+
+  .overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,.75);
+    backdrop-filter:blur(4px); display:none; align-items:center;
+    justify-content:center; padding:16px; z-index:100;
+  }
+  .overlay.show{ display:flex; }
+  .modal{
+    background:var(--card); border-radius:20px; padding:20px;
+    width:100%; max-width:440px; border:1px solid #334155;
+    box-shadow:0 20px 60px rgba(0,0,0,.5); max-height:92vh; overflow-y:auto;
+    animation:pop .25s ease;
+  }
+  @keyframes pop{ from{ transform:scale(.9); opacity:0; } to{ transform:scale(1); opacity:1; } }
+  .modal h2{ font-size:1.15rem; margin-bottom:4px; }
+  .modal .date-label{ font-size:.8rem; color:var(--muted); margin-bottom:16px; }
+
+  .timer-display{
+    text-align:center; font-size:4.5rem; font-weight:900;
+    font-variant-numeric:tabular-nums; letter-spacing:-2px;
+    margin:10px 0 4px; color:var(--accent); line-height:1;
+  }
+  .timer-display.warning{ color:var(--gold); }
+  .timer-display.danger{ color:var(--danger); animation:pulse 1s infinite; }
+  @keyframes pulse{ 50%{ opacity:.6; } }
+  .timer-sub{ text-align:center; font-size:.75rem; color:var(--muted); margin-bottom:16px; }
+  .timer-actions{ display:flex; gap:10px; }
+  .btn{
+    flex:1; padding:14px; border-radius:14px; border:none;
+    font-size:1rem; font-weight:800; cursor:pointer;
+    transition:transform .1s, filter .2s;
+  }
+  .btn:active{ transform:scale(.96); }
+  .btn-primary{ background:var(--accent); color:#052e16; }
+  .btn-secondary{ background:var(--card2); color:var(--text); border:1px solid #334155; }
+  .btn-danger{ background:var(--danger); color:#fff; }
+  .btn:disabled{ opacity:.4; cursor:not-allowed; }
+  .btn-full{ width:100%; margin-bottom:10px; }
+
+  .input-group{ margin-bottom:14px; }
+  .input-group label{
+    display:block; font-size:.78rem; color:var(--muted);
+    margin-bottom:6px; font-weight:700;
+  }
+  .input-group input{
+    width:100%; padding:14px; border-radius:12px;
+    border:2px solid #334155; background:var(--bg); color:var(--text);
+    font-size:1.2rem; font-weight:800; text-align:center;
+  }
+  .input-group input:focus{ outline:none; border-color:var(--accent); }
+  .circuit-info{
+    background:var(--bg); border-radius:12px; padding:10px;
+    font-size:.72rem; color:var(--muted); text-align:center;
+    margin-bottom:14px; border:1px solid #334155;
+  }
+  .circuit-info b{ color:var(--accent); }
+
+  .choice-modal{
+    background:var(--card); border-radius:20px; padding:22px;
+    width:100%; max-width:420px; border:1px solid #334155;
+    box-shadow:0 20px 60px rgba(0,0,0,.5);
+    animation:pop .25s ease;
+  }
+  .choice-modal h2{ font-size:1.1rem; margin-bottom:6px; }
+  .choice-modal .date-label{ font-size:.8rem; color:var(--muted); margin-bottom:18px; }
+  .choice-modal p{ font-size:.8rem; color:var(--muted); margin-bottom:16px; line-height:1.4; }
+
+  .confetti{
+    position:fixed; top:-10px; width:10px; height:10px;
+    z-index:999; pointer-events:none; border-radius:2px;
+    animation:fall linear forwards;
+  }
+  @keyframes fall{
+    to{ transform:translateY(105vh) rotate(720deg); opacity:0; }
+  }
+
+  .celebrate-overlay{
+    position:fixed; inset:0; z-index:998; display:none;
+    align-items:center; justify-content:center;
+    background:rgba(0,0,0,.85); padding:20px;
+    animation:fadeIn .3s ease;
+  }
+  .celebrate-overlay.show{ display:flex; }
+  @keyframes fadeIn{ from{opacity:0;} to{opacity:1;} }
+  .celebrate-card{
+    background:linear-gradient(135deg,#1e293b,#273449);
+    border:2px solid var(--gold); border-radius:24px;
+    padding:32px 24px; text-align:center; max-width:380px;
+    box-shadow:0 0 60px rgba(251,191,36,.4);
+    animation:bounceIn .6s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes bounceIn{
+    0%{ transform:scale(.3); opacity:0; }
+    60%{ transform:scale(1.08); }
+    100%{ transform:scale(1); opacity:1; }
+  }
+  .celebrate-card .trophy{ font-size:4rem; }
+  .celebrate-card h2{ color:var(--gold); font-size:1.5rem; margin:10px 0; }
+  .celebrate-card p{ color:var(--text); font-size:.9rem; margin-bottom:6px; }
+  .celebrate-card .big{ font-size:2rem; font-weight:900; color:var(--accent); }
+
+  .toast{
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+    background:var(--card2); color:var(--text); padding:12px 20px;
+    border-radius:12px; font-size:.85rem; font-weight:700;
+    border:1px solid #334155; z-index:997; opacity:0;
+    transition:opacity .3s; pointer-events:none;
+    box-shadow:0 8px 24px rgba(0,0,0,.4);
+    max-width:90vw; text-align:center;
+  }
+  .toast.show{ opacity:1; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Reto <span>Tom Holland</span></h1>
+    <div class="subtitle">5 dominadas · 10 flexiones · 15 sentadillas · 20 min</div>
+  </header>
+
+  <div class="counter-box">
+    <div class="counter-label">Días completados</div>
+    <div class="counter-num"><span id="counterNum">0</span><small>/100</small></div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="streak-info">🔥 Racha actual: <b id="streakNum">0</b> días · Mejor racha: <b id="bestStreak">0</b></div>
+  </div>
+
+  <div class="cal-header">
+    <div class="cal-title" id="calTitle">Mes</div>
+    <div class="cal-nav">
+      <button id="prevMonth" aria-label="Mes anterior">‹</button>
+      <button id="nextMonth" aria-label="Mes siguiente">›</button>
+    </div>
+  </div>
+  <div class="weekdays">
+    <div>L</div><div>M</div><div>M</div><div>J</div><div>V</div><div>S</div><div>D</div>
+  </div>
+  <div class="calendar" id="calendar"></div>
+</div>
+
+<!-- MODAL ELECCIÓN DÍA PASADO -->
+<div class="overlay" id="choiceOverlay">
+  <div class="choice-modal">
+    <h2>Día pasado</h2>
+    <div class="date-label" id="choiceDate"></div>
+    <p>¿Cómo quieres registrar este día?</p>
+    <button class="btn btn-primary btn-full" id="choiceManualBtn">✅ Ya lo hice (marcar directo)</button>
+    <button class="btn btn-secondary btn-full" id="choiceTimerBtn">⏱️ Hacerlo ahora con cronómetro</button>
+    <button class="btn btn-secondary btn-full" id="choiceCancelBtn" style="margin-bottom:0;">Cancelar</button>
+  </div>
+</div>
+
+<!-- MODAL TIMER -->
+<div class="overlay" id="timerOverlay">
+  <div class="modal">
+    <h2 id="timerTitle">Día seleccionado</h2>
+    <div class="date-label" id="timerDate"></div>
+    <div class="timer-display" id="timerDisplay">20:00</div>
+    <div class="timer-sub" id="timerSub">Pulsa empezar y haz los circuitos</div>
+    <div class="timer-actions">
+      <button class="btn btn-primary" id="startBtn">▶ Empezar</button>
+      <button class="btn btn-secondary" id="cancelTimerBtn">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL INPUTS -->
+<div class="overlay" id="inputOverlay">
+  <div class="modal">
+    <h2 id="inputTitle">¡Tiempo terminado! 🎉</h2>
+    <div class="date-label" id="inputDate"></div>
+    <div class="circuit-info">
+      Cada circuito = <b>5 dominadas + 10 flexiones + 15 sentadillas</b>
+    </div>
+    <div class="input-group">
+      <label>¿Cuántos circuitos completaste?</label>
+      <input type="number" id="circuitsInput" min="0" max="999" value="0" inputmode="numeric">
+    </div>
+    <div class="timer-actions">
+      <button class="btn btn-primary" id="saveCircuitBtn">Guardar</button>
+      <button class="btn btn-secondary" id="cancelInputBtn">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- CELEBRATION -->
+<div class="celebrate-overlay" id="celebrateOverlay">
+  <div class="celebrate-card">
+    <div class="trophy">🏆</div>
+    <h2>¡RETO COMPLETADO!</h2>
+    <p>Has logrado los</p>
+    <div class="big">100 DÍAS</div>
+    <p style="margin-top:12px;">del Reto de Tom Holland.<br>¡Eres una máquina! 💪</p>
+    <button class="btn btn-primary" style="margin-top:20px;" id="closeCelebrate">Continuar</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  const STORAGE_KEY = "tomHollandChallenge_v1";
+  const TOTAL_DAYS = 100;
+  const TIMER_SECONDS = 20 * 60;
+
+  let state = { days: {}, celebrateShown: false };
+
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  let currentMonth = today.getMonth();
+  let currentYear = today.getFullYear();
+
+  let timerInterval = null;
+  let timerRemaining = TIMER_SECONDS;
+  let timerRunning = false;
+  let selectedDateKey = null;
+  let inputMode = "timer"; // "timer" | "manual" | "edit"
+  let audioCtx = null;
+
+  function dateKey(y, m, d){
+    return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  }
+  function keyToDate(key){
+    const [y,m,d] = key.split('-').map(Number);
+    return new Date(y, m-1, d);
+  }
+  function isPast(key){
+    return keyToDate(key).getTime() < today.getTime();
+  }
+  function isToday(key){
+    return keyToDate(key).getTime() === today.getTime();
+  }
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        if(parsed && typeof parsed === 'object'){
+          state.days = parsed.days || {};
+          state.celebrateShown = !!parsed.celebrateShown;
+        }
+      }
+    }catch(e){ console.warn("Error cargando", e); }
+  }
+  function save(){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }catch(e){ console.warn("Error guardando", e); }
+  }
+
+  function completedCount(){ return Object.keys(state.days).length; }
+
+  function computeStreaks(){
+    const keys = Object.keys(state.days).sort();
+    let best = 0, cur = 0, prev = null;
+    for(const k of keys){
+      const d = keyToDate(k);
+      if(prev){
+        const diff = Math.round((d - prev) / 86400000);
+        if(diff === 1) cur++;
+        else cur = 1;
+      } else cur = 1;
+      if(cur > best) best = cur;
+      prev = d;
+    }
+    let streak = 0;
+    let check = new Date(today);
+    while(true){
+      const k = dateKey(check.getFullYear(), check.getMonth(), check.getDate());
+      if(state.days[k]){
+        streak++;
+        check.setDate(check.getDate() - 1);
+      } else break;
+    }
+    return { current: streak, best };
+  }
+
+  function updateCounter(){
+    const c = completedCount();
+    document.getElementById('counterNum').textContent = c;
+    document.getElementById('progressFill').style.width = Math.min(100, (c/TOTAL_DAYS)*100) + '%';
+    const s = computeStreaks();
+    document.getElementById('streakNum').textContent = s.current;
+    document.getElementById('bestStreak').textContent = s.best;
+    if(c >= TOTAL_DAYS && !state.celebrateShown){
+      showCelebration();
+    }
+  }
+
+  const monthNames = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+
+  function renderCalendar(){
+    const cal = document.getElementById('calendar');
+    cal.innerHTML = '';
+    document.getElementById('calTitle').textContent = `${monthNames[currentMonth]} ${currentYear}`;
+
+    const firstDay = new Date(currentYear, currentMonth, 1);
+    let startOffset = (firstDay.getDay() + 6) % 7;
+    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+    for(let i=0; i<startOffset; i++){
+      const e = document.createElement('div');
+      e.className = 'day empty';
+      cal.appendChild(e);
+    }
+
+    for(let d=1; d<=daysInMonth; d++){
+      const key = dateKey(currentYear, currentMonth, d);
+      const cellDate = new Date(currentYear, currentMonth, d);
+      const cell = document.createElement('div');
+      cell.className = 'day';
+      cell.dataset.key = key;
+
+      const num = document.createElement('span');
+      num.textContent = d;
+      cell.appendChild(num);
+
+      if(state.days[key]){
+        cell.classList.add('done');
+        const reps = document.createElement('span');
+        reps.className = 'reps';
+        reps.textContent = state.days[key].circuits;
+        cell.appendChild(reps);
+      }
+
+      if(cellDate.getTime() === today.getTime()) cell.classList.add('today');
+      if(cellDate > today) cell.classList.add('future');
+
+      cell.addEventListener('click', () => onDayClick(key));
+      cal.appendChild(cell);
+    }
+  }
+
+  function onDayClick(key){
+    const cellDate = keyToDate(key);
+    if(cellDate > today){
+      showToast("No puedes marcar días futuros");
+      return;
+    }
+    if(state.days[key]){
+      if(confirm("Este día ya está completado. ¿Quieres editarlo?")){
+        openInputModal(key, "edit");
+      }
+      return;
+    }
+    if(isPast(key)){
+      // Día pasado: mostrar elección
+      selectedDateKey = key;
+      const d = keyToDate(key);
+      document.getElementById('choiceDate').textContent =
+        d.toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+      document.getElementById('choiceOverlay').classList.add('show');
+      return;
+    }
+    // Hoy: timer directo
+    selectedDateKey = key;
+    openTimerModal(key);
+  }
+
+  // ---------- ELECCIÓN DÍA PASADO ----------
+  document.getElementById('choiceManualBtn').addEventListener('click', () => {
+    document.getElementById('choiceOverlay').classList.remove('show');
+    openInputModal(selectedDateKey, "manual");
+  });
+  document.getElementById('choiceTimerBtn').addEventListener('click', () => {
+    document.getElementById('choiceOverlay').classList.remove('show');
+    openTimerModal(selectedDateKey);
+  });
+  document.getElementById('choiceCancelBtn').addEventListener('click', () => {
+    document.getElementById('choiceOverlay').classList.remove('show');
+  });
+
+  // ---------- TIMER MODAL ----------
+  function openTimerModal(key){
+    selectedDateKey = key;
+    const d = keyToDate(key);
+    document.getElementById('timerTitle').textContent = "Día del reto";
+    document.getElementById('timerDate').textContent =
+      d.toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+    resetTimer();
+    document.getElementById('timerOverlay').classList.add('show');
+  }
+
+  function resetTimer(){
+    if(timerInterval){ clearInterval(timerInterval); timerInterval = null; }
+    timerRunning = false;
+    timerRemaining = TIMER_SECONDS;
+    updateTimerDisplay();
+    const startBtn = document.getElementById('startBtn');
+    startBtn.textContent = "▶ Empezar";
+    startBtn.className = "btn btn-primary";
+    startBtn.disabled = false;
+  }
+
+  function updateTimerDisplay(){
+    const m = Math.floor(timerRemaining / 60);
+    const s = timerRemaining % 60;
+    const disp = document.getElementById('timerDisplay');
+    disp.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    disp.classList.remove('warning','danger');
+    if(timerRemaining <= 60) disp.classList.add('danger');
+    else if(timerRemaining <= 300) disp.classList.add('warning');
+  }
+
+  function startTimer(){
+    if(timerRunning) return;
+    timerRunning = true;
+    const startBtn = document.getElementById('startBtn');
+    startBtn.textContent = "⏸ Pausar";
+    startBtn.className = "btn btn-secondary";
+    timerInterval = setInterval(() => {
+      timerRemaining--;
+      updateTimerDisplay();
+      if(timerRemaining <= 0){
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerRunning = false;
+        onTimerEnd();
+      }
+    }, 1000);
+  }
+
+  function pauseTimer(){
+    if(timerInterval){ clearInterval(timerInterval); timerInterval = null; }
+    timerRunning = false;
+    const startBtn = document.getElementById('startBtn');
+    startBtn.textContent = "▶ Continuar";
+    startBtn.className = "btn btn-primary";
+  }
+
+  function onTimerEnd(){
+    playAlarm();
+    document.getElementById('timerOverlay').classList.remove('show');
+    const key = selectedDateKey;
+    setTimeout(() => { openInputModal(key, "timer"); }, 300);
+  }
+
+  function playAlarm(){
+    try{
+      if(!audioCtx){
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if(audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      for(let i=0; i<6; i++){
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = (i % 2 === 0) ? 880 : 1100;
+        gain.gain.setValueAtTime(0, now + i*0.35);
+        gain.gain.linearRampToValueAtTime(0.4, now + i*0.35 + 0.02);
+        gain.gain.linearRampToValueAtTime(0, now + i*0.35 + 0.25);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now + i*0.35);
+        osc.stop(now + i*0.35 + 0.3);
+      }
+      if(navigator.vibrate) navigator.vibrate([300,100,300,100,300]);
+    }catch(e){ console.warn("Audio error", e); }
+  }
+
+  // ---------- INPUT MODAL ----------
+  function openInputModal(key, mode){
+    selectedDateKey = key;
+    inputMode = mode;
+    const d = keyToDate(key);
+    document.getElementById('inputDate').textContent =
+      d.toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long' });
+    const titleEl = document.getElementById('inputTitle');
+    const input = document.getElementById('circuitsInput');
+    if(mode === "edit" && state.days[key]){
+      titleEl.textContent = "Editar día";
+      input.value = state.days[key].circuits;
+    } else if(mode === "manual"){
+      titleEl.textContent = "Marcar día completado ✅";
+      input.value = 0;
+    } else {
+      titleEl.textContent = "¡Tiempo terminado! 🎉";
+      input.value = 0;
+    }
+    document.getElementById('inputOverlay').classList.add('show');
+    setTimeout(() => { input.focus(); input.select(); }, 150);
+  }
+
+  function saveCircuits(){
+    const input = document.getElementById('circuitsInput');
+    let val = parseInt(input.value, 10);
+    if(isNaN(val) || val < 0) val = 0;
+    if(!selectedDateKey) return;
+
+    const wasDone = !!state.days[selectedDateKey];
+    state.days[selectedDateKey] = { circuits: val, date: new Date().toISOString() };
+    save();
+    document.getElementById('inputOverlay').classList.remove('show');
+    renderCalendar();
+    updateCounter();
+
+    if(inputMode === "manual" && !wasDone){
+      showToast(`✅ Día marcado como completado`);
+    } else if(inputMode === "edit"){
+      showToast(`✏️ Actualizado: ${val} circuitos`);
+    } else if(!wasDone){
+      showToast(`✅ Día completado: ${val} circuitos`);
+    } else {
+      showToast(`✏️ Actualizado: ${val} circuitos`);
+    }
+    inputMode = "timer";
+  }
+
+  // ---------- CELEBRACIÓN ----------
+  function showCelebration(){
+    state.celebrateShown = true;
+    save();
+    const overlay = document.getElementById('celebrateOverlay');
+    overlay.classList.add('show');
+    launchConfetti(180);
+    setTimeout(() => launchConfetti(120), 1200);
+    setTimeout(() => launchConfetti(120), 2400);
+  }
+
+  function launchConfetti(count){
+    const colors = ['#22c55e','#fbbf24','#ef4444','#3b82f6','#a855f7','#ec4899','#14b8a6'];
+    const frag = document.createDocumentFragment();
+    for(let i=0; i<count; i++){
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.background = colors[Math.floor(Math.random()*colors.length)];
+      c.style.width = (6 + Math.random()*8) + 'px';
+      c.style.height = (6 + Math.random()*8) + 'px';
+      const dur = 2.5 + Math.random() * 2.5;
+      c.style.animationDuration = dur + 's';
+      c.style.animationDelay = (Math.random() * 0.8) + 's';
+      if(Math.random() > 0.5) c.style.borderRadius = '50%';
+      frag.appendChild(c);
+      setTimeout(() => c.remove(), (dur + 1.5) * 1000);
+    }
+    document.body.appendChild(frag);
+  }
+
+  let toastTimeout = null;
+  function showToast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    if(toastTimeout) clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // ---------- EVENTOS ----------
+  document.getElementById('prevMonth').addEventListener('click', () => {
+    currentMonth--;
+    if(currentMonth < 0){ currentMonth = 11; currentYear--; }
+    renderCalendar();
+  });
+  document.getElementById('nextMonth').addEventListener('click', () => {
+    currentMonth++;
+    if(currentMonth > 11){ currentMonth = 0; currentYear++; }
+    renderCalendar();
+  });
+
+  document.getElementById('startBtn').addEventListener('click', () => {
+    if(timerRunning) pauseTimer();
+    else startTimer();
+  });
+  document.getElementById('cancelTimerBtn').addEventListener('click', () => {
+    if(timerRunning){
+      if(!confirm("¿Seguro? Se perderá el tiempo actual.")) return;
+    }
+    resetTimer();
+    document.getElementById('timerOverlay').classList.remove('show');
+  });
+
+  document.getElementById('saveCircuitBtn').addEventListener('click', saveCircuits);
+  document.getElementById('cancelInputBtn').addEventListener('click', () => {
+    document.getElementById('inputOverlay').classList.remove('show');
+    inputMode = "timer";
+  });
+
+  document.getElementById('closeCelebrate').addEventListener('click', () => {
+    document.getElementById('celebrateOverlay').classList.remove('show');
+  });
+
+  document.getElementById('inputOverlay').addEventListener('click', (e) => {
+    if(e.target.id === 'inputOverlay'){
+      document.getElementById('inputOverlay').classList.remove('show');
+      inputMode = "timer";
+    }
+  });
+  document.getElementById('choiceOverlay').addEventListener('click', (e) => {
+    if(e.target.id === 'choiceOverlay'){
+      document.getElementById('choiceOverlay').classList.remove('show');
+    }
+  });
+
+  window.addEventListener('beforeunload', save);
+  document.addEventListener('visibilitychange', () => {
+    if(document.hidden) save();
+  });
+
+  // ---------- INIT ----------
+  load();
+  renderCalendar();
+  updateCounter();
+
+  if(completedCount() >= TOTAL_DAYS && !state.celebrateShown){
+    setTimeout(showCelebration, 500);
+  }
+
+})();
+</script>
+</body>
+</html>
